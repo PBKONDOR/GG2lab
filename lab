@@ -1,0 +1,213 @@
+using System;
+using System.ComponentModel.Design;
+using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
+using System.Runtime.Intrinsics.X86;
+using System.Security.Cryptography;
+
+class Program
+{
+    static void Main()
+    {
+        bool isExit = false;
+        while (!isExit)
+        {
+            Console.WriteLine("=== Кредитный калькулятор ===");
+            Console.WriteLine("1. Рассчитать кредит");
+            Console.WriteLine("2. График платежей");
+            Console.WriteLine("3. Сравнить два кредита");
+            Console.WriteLine("4. Выйти");
+
+            Console.Write("Выберите действие: ");
+            string userChoice = Console.ReadLine();
+
+            switch (userChoice)
+            {
+                case "1":
+                    try
+                    {
+                        bool isCreditSummary = false, isAnnualRate = false, isYears = false;
+                        double creditSummary = 0, annualRate = 0, years = 0;
+
+                        while (!isCreditSummary)
+                        {
+                            Console.Write("Введите сумму кредита: ");
+                            string strCreditSummary = Console.ReadLine();
+                            isCreditSummary = double.TryParse(strCreditSummary, out creditSummary);
+
+                            if (creditSummary <= 0)
+                            {
+                                Console.WriteLine("Сумма кредита должна быть положительной!");
+                                isCreditSummary = false;
+                            }
+                        }
+
+                        if (creditSummary < 0)
+                        {
+                            throw new ArgumentException("Сумма кредита должна быть не отрицательной!");
+                        }
+
+
+                        while (!isAnnualRate)
+                        {
+                            Console.Write("Введите годовую ставку (%): ");
+                            string strAnnualRate = Console.ReadLine();
+                            isAnnualRate = double.TryParse(strAnnualRate, out annualRate);
+
+                            if (annualRate <= 0)
+                            {
+                                Console.WriteLine("Годовая ставка должна быть положительной!");
+                                isAnnualRate = false;
+                            }
+                        }
+
+                        if (annualRate < 0)
+                        {
+                            throw new ArgumentException("Годовая ставка должна быть не отрицательной!");
+                        }
+
+
+                        while (!isYears)
+                        {
+                            Console.Write("Введите срок (лет): ");
+                            string strYears = Console.ReadLine();
+                            isYears = double.TryParse(strYears, out years);
+
+                            if (years <= 0)
+                            {
+                                Console.WriteLine("Срок должен быть положительным!");
+                                isYears = false;
+                            }
+                        }
+
+                        if (years < 0)
+                        {
+                            throw new ArgumentException("Срок должен быть не отрицательным!");
+                        }
+
+                        if (years == 0)
+                        {
+                            throw new DivideByZeroException("Срок кредита не может быть равен нулю!");
+                        }
+
+
+                        if (years >= 5)
+                            annualRate += 1;
+
+                        string paymentType = "0";
+                        while (paymentType != "1" && paymentType != "2")
+                        {
+                            Console.Write("Тип платежа (1 - аннуитетный, 2 - дифференцированный): ");
+                            paymentType = Console.ReadLine();
+                        }
+
+                        string isPensioner = "0";
+                        while (isPensioner != "д" && isPensioner != "н")
+                        {
+                            Console.Write("Вы пенсионер? (д/н): ");
+                            isPensioner = Console.ReadLine();
+                        }
+
+                        if (isPensioner == "д")
+                            annualRate -= 0.5;
+
+                        double totalSummary = 0, annualPayment;
+
+                        switch (paymentType)
+                        {
+                            case "1":
+                                totalSummary = creditSummary * (1 + (annualRate * years) / 100);
+                                annualPayment = totalSummary / (years * 12);
+                                break;
+                            case "2":
+                                totalSummary = creditSummary + (creditSummary * annualRate * (years + 1) / 2400);
+                                break;
+                        }
+
+                        if (totalSummary > Math.Pow(99, 99))
+                            throw new OverflowException("Слишком большое число!!!");
+
+
+                        Console.WriteLine("\n=== Результат ===");
+                        Console.WriteLine($"Общая сумма выплат: {totalSummary} руб.");
+
+                        if (paymentType == "1")
+                        {
+                            Console.WriteLine($"Ежемесячный платёж: {annualRate} руб.");
+                        }
+
+                        double overpaymentPercent = Math.Round(creditSummary / totalSummary * 100, 2);
+
+                        Console.WriteLine($"Переплата: {totalSummary - creditSummary} руб. ({overpaymentPercent}%)");
+
+                        string anotherCycle = "0";
+                        while (anotherCycle != "д" && anotherCycle != "н")
+                        {
+                            Console.Write("Хотите сделать ещё один расчёт? (д/н): ");
+                            anotherCycle = Console.ReadLine();
+                        }
+
+                        switch (anotherCycle)
+                        {
+                            case "д":
+                                isExit = false;
+                                break;
+                            case "н":
+                                isExit = true;
+                                break;
+                        }
+                    }
+                    catch (ArgumentException ex)
+                    {
+                        Console.WriteLine($"Ошибка ввода данных: {ex.Message}");
+                    }
+                    catch (DivideByZeroException ex)
+                    {
+                        Console.WriteLine($"Ошибка вычисления: {ex.Message}");
+                    }
+                    catch (OverflowException ex)
+                    {
+                        Console.WriteLine($"Ошибка вычисления: {ex.Message}");
+                    }
+                    finally
+                    {
+                        Console.WriteLine("Спасибо за использование калькулятора!\n");
+                    }
+                    break;
+
+                case "2":
+                    isExit = true;
+                    break;
+
+                case "3":
+                    isExit = true;
+                    break;
+
+                case "4":
+                    Console.Write("Вы уверены? [д/н]: ");
+                    string exitYesNo = Console.ReadLine();
+                    
+                    while (exitYesNo != "д" && exitYesNo != "н")
+                    {
+                        Console.Write("Вы уверены? [д/н]: ");
+                        exitYesNo = Console.ReadLine();
+                    }
+                    
+                    switch (exitYesNo)
+                    {
+                        case "д":
+                            isExit = true;
+                            break;
+                        case "н":
+                            break;
+                    }
+                    break;
+
+                default:
+                    Console.WriteLine("Введено не правильное значение!\n");
+                    isExit = false;
+                    break;
+            }
+        }
+    }
+}
